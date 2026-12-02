@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quad-Motor Sensorless FOC on MCX A366</title>
+  <script defer src="simple-jsonrpc-js.js"></script>
+  <script defer src="freemaster-client.js"></script>
+  <script src="fmstr://localapp/info.js"></script>
+  <style>
+    :root {
+      --bg: #f5f7fa;
+      --panel: #fff;
+      --ink: #18202a;
+      --muted: #667085;
+      --line: #d9dee7;
+      --line-strong: #aeb7c4;
+      --accent: #006e7f;
+      --ok: #12805c;
+      --warn: #b76e00;
+      --danger: #bf2e2e;
+      --radius: 8px;
+      font-family: "Segoe UI", "Microsoft YaHei", Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { min-width: 0; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font-size: 14px; min-width: 0; }
+    button, input { font: inherit; }
+    main { width: 100%; max-width: 1440px; margin: 0 auto; padding: 10px; }
+    header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 10px; min-width: 0; }
+    h1 { margin: 0; font-size: 20px; line-height: 1.2; overflow-wrap: anywhere; }
+    .status { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; min-width: 0; }
+    .badge { min-height: 26px; padding: 4px 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); color: var(--muted); white-space: nowrap; }
+    .badge.ok { color: var(--ok); border-color: rgba(18, 128, 92, .35); }
+    .badge.warn { color: var(--warn); border-color: rgba(183, 110, 0, .35); }
+    .badge.danger { color: var(--danger); border-color: rgba(191, 46, 46, .35); }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; min-width: 0; }
+    .top { display: grid; grid-template-columns: minmax(190px, 250px) minmax(220px, 1fr) minmax(110px, 140px) minmax(300px, auto); gap: 10px; align-items: center; margin-bottom: 10px; }
+    .mode { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; min-width: 0; }
+    button { min-height: 32px; border: 1px solid var(--line-strong); border-radius: 6px; background: #fff; color: var(--ink); padding: 5px 9px; cursor: pointer; white-space: nowrap; }
+    button:hover { border-color: var(--accent); }
+    button:focus-visible, input:focus-visible { outline: 2px solid rgba(0, 110, 127, .35); outline-offset: 2px; }
+    button.active, button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.danger { background: #fff4f4; color: var(--danger); border-color: rgba(191, 46, 46, .45); }
+    .target { display: grid; grid-template-columns: max-content 96px max-content; gap: 6px; align-items: center; justify-content: start; color: var(--muted); min-width: 0; }
+    #targetLabel { min-width: 132px; overflow-wrap: anywhere; }
+    #targetValue { max-width: 96px; }
+    #targetUnit { white-space: nowrap; }
+    input { width: 100%; min-height: 32px; border: 1px solid var(--line-strong); border-radius: 6px; padding: 5px 8px; color: var(--ink); }
+    .bus-readout { min-height: 32px; display: grid; grid-template-columns: 1fr auto auto; gap: 4px; align-items: baseline; border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; background: #f9fafb; white-space: nowrap; }
+    .bus-readout span:first-child { color: var(--muted); font-size: 12px; }
+    .bus-readout strong { font-size: 18px; line-height: 1; font-variant-numeric: tabular-nums; }
+    .actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; min-width: 0; }
+    .actions button { flex: 0 1 auto; }
+    .motor.unavailable { opacity: .62; }
+    .motor.unavailable button { opacity: .65; cursor: not-allowed; }
+    .motors { display: grid; grid-template-columns: repeat(4, minmax(160px, 1fr)); gap: 8px; }
+    .motor { display: grid; gap: 8px; min-width: 0; }
+    .motor-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+    .motor h2 { margin: 0; font-size: 17px; }
+    .speed { font-size: 28px; line-height: 1.05; font-weight: 750; font-variant-numeric: tabular-nums; }
+    .unit { color: var(--muted); font-size: 12px; min-width: 0; overflow-wrap: anywhere; }
+    .motor-meta { display: grid; gap: 3px; }
+    .motor-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+    .motor-actions button { padding-left: 4px; padding-right: 4px; }
+    .log { margin-top: 10px; color: var(--muted); font-family: Consolas, "Courier New", monospace; font-size: 12px; max-height: 78px; overflow: auto; white-space: pre-wrap; }
+    @media (min-width: 1280px) {
+      main { padding: 12px; }
+      .motors { gap: 10px; }
+      .panel { padding: 12px; }
+    }
+    @media (max-width: 980px) {
+      .top { grid-template-columns: minmax(190px, 250px) minmax(240px, 1fr); }
+      .actions { grid-column: 1 / -1; justify-content: flex-start; }
+      .motors { grid-template-columns: repeat(2, minmax(170px, 1fr)); }
+    }
+    @media (max-width: 560px) {
+      main { padding: 8px; }
+      header, .top { grid-template-columns: 1fr; display: grid; }
+      .status, .actions { justify-content: flex-start; }
+      .actions button { flex: 1 1 120px; }
+      .target { grid-template-columns: max-content 96px max-content; }
+      .motors { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 380px) {
+      h1 { font-size: 18px; }
+      .target { grid-template-columns: 1fr; }
+      .speed { font-size: 25px; }
+      .badge { white-space: normal; }
+    }
+    @media (max-height: 560px) {
+      main { padding-top: 6px; padding-bottom: 6px; }
+      header { margin-bottom: 6px; }
+      .top { margin-bottom: 6px; }
+      .panel { padding-top: 8px; padding-bottom: 8px; }
+      .motor { gap: 6px; }
+      .log { max-height: 54px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Quad-Motor Sensorless FOC on MCX A366</h1>
+      <div class="status" aria-live="polite">
+        <span id="socketBadge" class="badge warn">Socket</span>
+        <span id="commBadge" class="badge warn">Comm</span>
+        <span id="boardBadge" class="badge warn">Board</span>
+      </div>
+    </header>
+
+    <section class="panel top">
+      <div class="mode">
+        <button id="scalarMode" data-mode="scalar" class="active">Scalar</button>
+        <button id="speedMode" data-mode="speed">Speed FOC</button>
+      </div>
+      <label class="target" for="targetValue">
+        <span id="targetLabel">Scalar Freq Required</span>
+        <input id="targetValue" type="number" value="10" step="1">
+        <span id="targetUnit">Hz</span>
+      </label>
+      <div class="bus-readout" title="M1 DCB Voltage Filtered">
+        <span>DC Bus</span><strong id="busVoltage">--.-</strong><span>V</span>
+      </div>
+      <div class="actions">
+        <button data-action="set-all">Apply all</button>
+        <button class="primary" data-action="start-all">Start all</button>
+        <button class="danger" data-action="stop-all">Stop all</button>
+        <button data-action="clear-all">Clear faults</button>
+      </div>
+    </section>
+
+    <section id="motorGrid" class="motors"></section>
+    <section id="log" class="panel log">Ready.</section>
+  </main>
+
+  <script>
+    const MODE = { scalar: 0, speed: 3 };
+    const MODE_ENUM = { scalar: 'SCALAR_CONTROL', speed: 'SPEED_FOC' };
+    const SWITCH_ENUM = { off: 'OFF', on: 'ON' };
+    const limits = {
+      scalar: { min: -20, max: 20, minAbs: 5, step: 1, value: 10, unit: 'Hz', unitText: 'Hz (+/-5-20)', label: 'Scalar Freq Required', title: 'Scalar Freq Required: -20 to -5, 0, or 5 to 20 Hz' },
+      speed: { min: -600, max: 600, minAbs: 300, step: 50, value: 300, unit: 'rpm', unitText: 'rpm (+/-300-600)', label: 'Speed Required', title: 'Speed Required: -600 to -300, 0, or 300 to 600 rpm' }
+    };
+    const motors = [1, 2, 3, 4];
+    const state = { pcm: null, socket: false, mode: 'scalar', busy: false, speedScale: {}, available: {} };
+    const $ = (sel) => document.querySelector(sel);
+
+    function log(msg) {
+      $('#log').textContent = `[${new Date().toLocaleTimeString()}] ${msg}\n` + $('#log').textContent;
+    }
+    function badge(id, text, cls) {
+      const el = $(id);
+      el.textContent = text;
+      el.className = `badge ${cls || ''}`.trim();
+    }
+    function clampTarget() {
+      const lim = limits[state.mode];
+      const raw = Number($('#targetValue').value);
+      let value = Number($('#targetValue').value);
+      if (!Number.isFinite(value)) value = lim.value;
+      value = Math.max(lim.min, Math.min(lim.max, value));
+      if (lim.minAbs && value !== 0 && Math.abs(value) < lim.minAbs) {
+        value = value < 0 ? -lim.minAbs : lim.minAbs;
+      }
+      $('#targetValue').value = value;
+      if (Number.isFinite(raw) && raw !== value) log(`${lim.label} limited to ${value} ${lim.unit}`);
+      return value;
+    }
+    function setMode(mode) {
+      state.mode = mode;
+      const lim = limits[mode];
+      $('#scalarMode').classList.toggle('active', mode === 'scalar');
+      $('#speedMode').classList.toggle('active', mode === 'speed');
+      $('#targetValue').min = lim.min;
+      $('#targetValue').max = lim.max;
+      $('#targetValue').step = lim.step;
+      $('#targetValue').value = lim.value;
+      $('#targetValue').title = lim.title;
+      $('#targetValue').setAttribute('aria-label', lim.title);
+      $('#targetUnit').textContent = lim.unitText || lim.unit;
+      $('#targetLabel').textContent = lim.label;
+      var targetNames = document.querySelectorAll('[data-target-name]');
+      for (var i = 0; i < targetNames.length; i += 1) targetNames[i].textContent = lim.label;
+    }
+    function socketUrl() {
+      if (typeof FreeMASTER !== 'undefined' && FreeMASTER.rpcs_addr) return FreeMASTER.rpcs_addr;
+      if (window.location.host) return window.location.host;
+      return 'localhost:41000';
+    }
+    function startPcm() {
+      state.pcm = new PCM(socketUrl(), () => {
+        state.socket = true;
+        badge('#socketBadge', 'Socket: connected', 'ok');
+        state.pcm.EnableEvents(true).catch(() => {});
+        readNow();
+      }, () => {
+        state.socket = false;
+        badge('#socketBadge', 'Socket: closed', 'danger');
+      }, () => {
+        state.socket = false;
+        badge('#socketBadge', 'Socket: error', 'danger');
+      });
+    }
+    async function readVariable(name) {
+      const res = await state.pcm.ReadVariable(name);
+      return res && res.data;
+    }
+    async function readOptionalVariable(name) {
+      try { return await readVariable(name); } catch (_) { return null; }
+    }
+    function describeWriteError(err) {
+      if (!err) return 'unknown error';
+      if (err.message) return err.message;
+      if (err.msg) return err.msg;
+      if (err.data) return JSON.stringify(err.data);
+      return String(err);
+    }
+    async function writeVariable(name, value) {
+      try {
+        await state.pcm.WriteVariable(name, value);
+      } catch (err) {
+        throw new Error(`WriteVariable failed: ${name} <= ${JSON.stringify(value)} (${describeWriteError(err)})`);
+      }
+    }
+    async function writeVariableAny(name, values) {
+      const errors = [];
+      for (const value of values) {
+        try {
+          await writeVariable(name, value);
+          return value;
+        } catch (err) {
+          errors.push(`${JSON.stringify(value)}: ${describeWriteError(err)}`);
+        }
+      }
+      throw new Error(`WriteVariable failed: ${name}; tried ${errors.join(' | ')}`);
+    }
+    function delay(ms) { return new Promise((resolve) => setTimeout(resolve, ms)); }
+    async function writeSwitch(id, on) {
+      const key = on ? 'on' : 'off';
+      await writeVariableAny(`M${id} Application Switch`, [SWITCH_ENUM[key], on ? '1' : '0', on ? 1 : 0]);
+    }
+    async function writeControlMode(id) {
+      await writeVariableAny(`M${id} MCAT Control`, [MODE_ENUM[state.mode], String(MODE[state.mode]), MODE[state.mode]]);
+    }
+    function appStateIsRun(value) {
+      const raw = String(value ?? '').trim();
+      return Number(raw) === 3 || raw.toUpperCase().includes('RUN');
+    }
+    function controlModeMatches(value) {
+      const raw = String(value ?? '').trim();
+      if (raw === '') return false;
+      const numeric = Number(raw);
+      if (Number.isFinite(numeric)) return numeric === MODE[state.mode];
+      return raw.toUpperCase().includes(MODE_ENUM[state.mode]);
+    }
+    async function readMotorCommandState(id) {
+      const appState = await readVariable(`M${id} Application State`);
+      let controlMode = null;
+      try { controlMode = await readVariable(`M${id} MCAT Control`); } catch (err) { controlMode = null; }
+      return { appState, controlMode, running: appStateIsRun(appState), modeMatches: controlModeMatches(controlMode) };
+    }
+    async function getSpeedAngularScale(id) {
+      if (Number.isFinite(state.speedScale[id]) && Math.abs(state.speedScale[id]) > 1e-9) return state.speedScale[id];
+      const scale = Number(await readVariable(`FMSTR_M${id}_speedAngularScale`));
+      if (!Number.isFinite(scale) || Math.abs(scale) < 1e-9) {
+        throw new Error(`Invalid FMSTR_M${id}_speedAngularScale: ${scale}`);
+      }
+      state.speedScale[id] = scale;
+      return scale;
+    }
+    async function setMotorTarget(id, value) {
+      const target = Number(value);
+      if (state.mode === 'scalar') {
+        await writeVariableAny(`M${id} Scalar Freq Required`, [target, String(target)]);
+        return;
+      }
+      const scale = await getSpeedAngularScale(id);
+      const rawTarget = target / scale;
+      await writeVariableAny(`M${id} Speed Required Raw`, [rawTarget, String(rawTarget)]);
+    }
+    async function configureStoppedMotor(id, value, startAfter) {
+      await writeSwitch(id, false);
+      await delay(80);
+      await writeControlMode(id);
+      await setMotorTarget(id, value);
+      if (startAfter) await writeSwitch(id, true);
+    }
+    async function applyMotorSettings(id, value) {
+      const commandState = await readMotorCommandState(id);
+      if (commandState.running) {
+        if (commandState.modeMatches) {
+          await setMotorTarget(id, value);
+          return;
+        }
+        log(`Motor M${id}: stop before changing mode`);
+        return;
+      }
+      log(`Motor M${id}: not running; use Start to apply the target and run`);
+    }
+    async function startMotor(id, value) {
+      const commandState = await readMotorCommandState(id);
+      if (commandState.running && commandState.modeMatches) {
+        await setMotorTarget(id, value);
+        return;
+      }
+      await configureStoppedMotor(id, value, true);
+    }
+    async function stopMotor(id) { await writeSwitch(id, false); }
+    async function clearFault(id) {
+      await writeVariable(`M${id} Fault Clear`, 1);
+      await delay(50);
+      await writeVariable(`M${id} Fault Clear`, 0);
+    }
+    async function forEachMotor(fn) {
+      for (const id of motors) {
+        if (state.available[id] === false) continue;
+        try { await fn(id); } catch (err) { log(`Motor M${id}: ${err.msg || err.message || err}`); }
+      }
+      await readNow();
+    }
+    function buildMotors() {
+      $('#motorGrid').innerHTML = motors.map((id) => `
+        <article class="panel motor" data-motor="${id}">
+          <div class="motor-head"><h2>Motor M${id}</h2><span class="badge" data-state>--</span></div>
+          <div><span class="speed" data-speed>--</span> <span class="unit">rpm</span></div>
+          <div class="unit motor-meta">
+            <span><span data-target-name>Scalar Freq Required</span> <span data-target>--</span></span>
+            <span>Fault <span data-fault>--</span></span>
+          </div>
+          <div class="motor-actions">
+            <button class="primary" data-motor-action="start" data-id="${id}">Start</button>
+            <button data-motor-action="set" data-id="${id}">Apply</button>
+            <button class="danger" data-motor-action="stop" data-id="${id}">Stop</button>
+          </div>
+        </article>`).join('');
+    }
+    function appStateBadge(value) {
+      if (value === null || value === undefined || value === '') return { text: '--', cls: '', title: 'Application State: unknown' };
+      const raw = String(value).trim();
+      const numeric = Number(raw);
+      const byNumber = {
+        0: { text: 'FAULT', cls: 'danger' },
+        1: { text: 'INIT', cls: 'warn' },
+        2: { text: 'STOP', cls: '' },
+        3: { text: 'RUN', cls: 'ok' }
+      };
+      if (Number.isFinite(numeric) && byNumber[numeric]) {
+        return { ...byNumber[numeric], title: `Application State: ${byNumber[numeric].text} (${raw})` };
+      }
+      const upper = raw.toUpperCase();
+      if (upper.includes('FAULT')) return { text: 'FAULT', cls: 'danger', title: `Application State: ${raw}` };
+      if (upper.includes('INIT')) return { text: 'INIT', cls: 'warn', title: `Application State: ${raw}` };
+      if (upper.includes('STOP')) return { text: 'STOP', cls: '', title: `Application State: ${raw}` };
+      if (upper.includes('RUN')) return { text: 'RUN', cls: 'ok', title: `Application State: ${raw}` };
+      return { text: raw, cls: '', title: `Application State: ${raw}` };
+    }
+    function updateBusVoltage(value) {
+      const el = $('#busVoltage');
+      const voltage = Number(value);
+      el.textContent = Number.isFinite(voltage) ? voltage.toFixed(1) : '--.-';
+    }
+    function setMotorAvailability(id, available) {
+      state.available[id] = available;
+      const card = document.querySelector(`[data-motor="${id}"]`);
+      if (!card) return;
+      card.classList.toggle('unavailable', !available);
+      const buttons = card.querySelectorAll('button');
+      for (let i = 0; i < buttons.length; i += 1) buttons[i].disabled = !available;
+      if (!available) {
+        card.querySelector('[data-speed]').textContent = '--';
+        card.querySelector('[data-target]').textContent = '--';
+        card.querySelector('[data-fault]').textContent = 'unavailable';
+        const stateEl = card.querySelector('[data-state]');
+        stateEl.textContent = 'N/A';
+        stateEl.title = 'Variables not available in this firmware build';
+        stateEl.className = 'badge warn';
+      }
+    }
+    function updateMotor(id, data) {
+      setMotorAvailability(id, true);
+      const card = document.querySelector(`[data-motor="${id}"]`);
+      card.querySelector('[data-speed]').textContent = Number(data.speed || 0).toFixed(0);
+      card.querySelector('[data-target]').textContent = Number(data.target || 0).toFixed(0);
+      const fault = Number(data.faultPending || 0) || Number(data.faultCaptured || 0);
+      card.querySelector('[data-fault]').textContent = fault ? `0x${fault.toString(16)}` : 'none';
+      const stateEl = card.querySelector('[data-state]');
+      const stateBadge = appStateBadge(data.appState);
+      stateEl.textContent = stateBadge.text;
+      stateEl.title = stateBadge.title;
+      stateEl.className = `badge ${stateBadge.cls}`.trim();
+    }
+    async function readNow() {
+      if (!state.socket || state.busy) return;
+      state.busy = true;
+      try {
+        const comm = await state.pcm.IsCommPortOpen();
+        badge('#commBadge', `Comm: ${comm.data ? 'open' : 'closed'}`, comm.data ? 'ok' : 'warn');
+        try {
+          const board = await state.pcm.IsBoardDetected();
+          badge('#boardBadge', `Board: ${board.data ? 'detected' : 'not detected'}`, board.data ? 'ok' : 'warn');
+        } catch (_) { badge('#boardBadge', 'Board: unknown', 'warn'); }
+        updateBusVoltage(await readOptionalVariable('M1 DCB Voltage Filtered'));
+        for (const id of motors) {
+          try {
+            updateMotor(id, {
+              appState: await readVariable(`M${id} Application State`),
+              speed: await readVariable(`M${id} Speed Actual`),
+              target: await readVariable(state.mode === 'scalar' ? `M${id} Scalar Freq Required` : `M${id} Speed Required`),
+              faultPending: await readVariable(`M${id} Fault Pending`),
+              faultCaptured: await readVariable(`M${id} Fault Captured`)
+            });
+          } catch (err) {
+            if (state.available[id] !== false) log(`Motor M${id}: variables unavailable in this firmware`);
+            setMotorAvailability(id, false);
+          }
+        }
+      } catch (err) {
+        badge('#commBadge', 'Comm: failed', 'danger');
+        log(err.msg || err.message || err);
+      } finally { state.busy = false; }
+    }
+    async function handleAction(action, id) {
+      const value = clampTarget();
+      try {
+        if (action === 'set-all') await forEachMotor((motorId) => applyMotorSettings(motorId, value));
+        if (action === 'start-all') await forEachMotor((motorId) => startMotor(motorId, value));
+        if (action === 'stop-all') await forEachMotor(stopMotor);
+        if (action === 'clear-all') await forEachMotor(clearFault);
+        if (action === 'motor-start') { await startMotor(id, value); await readNow(); }
+        if (action === 'motor-set') { await applyMotorSettings(id, value); await readNow(); }
+        if (action === 'motor-stop') { await stopMotor(id); await readNow(); }
+      } catch (err) { log(`Command failed: ${err.msg || err.message || err}`); }
+    }
+    function closestWithAttribute(start, attr) {
+      var node = start;
+      while (node && node !== document) {
+        if (node.getAttribute && node.getAttribute(attr) !== null) return node;
+        node = node.parentNode;
+      }
+      return null;
+    }
+    document.addEventListener('click', (event) => {
+      var target = event.target || event.srcElement;
+      var modeButton = closestWithAttribute(target, 'data-mode');
+      if (modeButton) setMode(modeButton.getAttribute('data-mode'));
+      var actionButton = closestWithAttribute(target, 'data-action');
+      if (actionButton) handleAction(actionButton.getAttribute('data-action'));
+      var motorButton = closestWithAttribute(target, 'data-motor-action');
+      if (motorButton) handleAction(`motor-${motorButton.getAttribute('data-motor-action')}`, Number(motorButton.getAttribute('data-id')));
+    });
+    window.addEventListener('DOMContentLoaded', () => {
+      buildMotors();
+      setMode('scalar');
+      startPcm();
+      setInterval(readNow, 1000);
+    });
+  </script>
+</body>
+</html>

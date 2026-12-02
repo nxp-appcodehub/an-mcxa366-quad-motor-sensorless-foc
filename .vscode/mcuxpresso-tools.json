@@ -1,0 +1,9 @@
+{
+  "version": "25.3",
+  "toolchainPath": "",
+  "linkedProjects": [],
+  "trustZoneType": "none",
+  "multicoreType": "none",
+  "projectType": "cmake-freestanding",
+    "projectName": "an-mcxa366-quad-motor-sensorless-foc"
+}

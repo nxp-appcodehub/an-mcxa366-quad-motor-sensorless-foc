@@ -1,0 +1,128 @@
+/*
+* Copyright 2016, Freescale Semiconductor, Inc.
+* Copyright 2016-2021, 2024 NXP
+*
+* NXP Proprietary. This software is owned or controlled by NXP and may
+* only be used strictly in accordance with the applicable license terms.
+* By expressly accepting such terms or by downloading, installing,
+* activating and/or otherwise using the software, you are agreeing that
+* you have read, and that you agree to comply with and are bound by,
+* such license terms.  If you do not agree to be bound by the applicable
+* license terms, then you may not retain, install, activate or otherwise
+* use the software.
+ */
+
+#ifndef _M4_SM_REF_SOL_H_
+#define _M4_SM_REF_SOL_H_
+
+#include "sm_common.h"
+#include <m4_pmsm_appconfig.h>
+#include "state_machine.h"
+
+/*******************************************************************************
+ * Definitions
+ ******************************************************************************/
+
+#define MCAT_SENSORLESS_CTRL 0U /* Sensorless control flag */
+#define MCAT_ENC_CTRL 1U        /* Position quadrature encoder control flag */
+
+/* The position-sensor selector reads the live MCAT member, so the encoder
+ * branches of the state machine remain reachable at run time even though all
+ * four motors on this board are sensorless. A compile-time constant would
+ * remove those branches and save about 0.4 percentage points of total CPU
+ * loading; the run-time selector of the MCAT structure is kept unchanged.
+ * Do not select encoder control (MCAT_ENC_CTRL): no encoder is connected. */
+#define M4_POSPE_SENSOR() (g_sM4Drive.sMCATctrl.ui16PospeSensor)
+
+
+/*******************************************************************************
+ * Variables
+ ******************************************************************************/
+extern bool_t g_bM4SwitchAppOnOff;
+extern mcdef_pmsm_t g_sM4Drive;
+extern sm_app_ctrl_t g_sM4Ctrl;
+extern run_substate_t g_eM4StateRun;
+
+extern volatile float g_fltM4voltageScale;
+extern volatile float g_fltM4DCBvoltageScale;
+extern volatile float g_fltM4currentScale;
+extern volatile float g_fltM4speedScale;
+extern volatile float g_fltM4speedAngularScale;
+extern volatile float g_fltM4speedMechanicalScale;
+extern volatile uint16_t g_u16M4SpeedFeedbackRejects;
+extern volatile float g_fltM4SpeedFeedbackRejected;
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/*******************************************************************************
+ * API
+ ******************************************************************************/
+
+/*!
+ * @brief Set application switch value to On or Off mode
+ *
+ * @param bValue  bool value, true - On of false - Off
+ *
+ * @return None
+ */
+RAM_FUNC_COLD
+void M4_SetAppSwitch(bool_t bValue);
+
+/*!
+ * @brief Get application switch value
+ *
+ * @param void  No input parameter
+ *
+ * @return bool_t Return bool value, true or false
+ */
+RAM_FUNC_COLD
+bool_t M4_GetAppSwitch(void);
+
+/*!
+ * @brief Get application state
+ *
+ * @param void  No input parameter
+ *
+ * @return uint16_t Return current application state
+ */
+RAM_FUNC_COLD
+uint16_t M4_GetAppState(void);
+
+/*!
+ * @brief Set spin speed of the motor in float value
+ *
+ * @param fltSpeedCmd  Speed command - set speed
+ *
+ * @return None
+ */
+RAM_FUNC_COLD
+void M4_SetSpeed(float_t fltSpeedCmd);
+
+/*!
+ * @brief Set position of the motor in acc value
+ *
+ * @param a32PositionCmd  Position command - set position
+ *
+ * @return None
+ */
+RAM_FUNC_COLD
+void M4_SetPosition(acc32_t a32PositionCmdDemo);
+
+/*!
+ * @brief Get spin speed of the motor in float value
+ *
+ * @param void  No input parameter
+ *
+ * @return float_t Float value of the current speed
+ */
+RAM_FUNC_COLD
+float_t M4_GetSpeed(void);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* _M4_SM_REF_SOL_H_ */
+

@@ -1,0 +1,107 @@
+{
+  "version": 7,
+  "cmakeMinimumRequired": {
+    "major": 3
+  },
+  "configurePresets": [
+    {
+      "name": "debug",
+      "displayName": "debug",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/${presetName}",
+      "toolchainFile": "${sourceDir}/cmake/toolchain/armgcc.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "debug"
+
+      },
+      "inherits": [
+        "debug-env"
+      ]
+    },
+    {
+      "name": "release",
+      "displayName": "release",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/${presetName}",
+      "toolchainFile": "${sourceDir}/cmake/toolchain/armgcc.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "release"
+
+      },
+      "inherits": [
+        "release-env"
+      ]
+    },
+    {
+      "name": "FLASH_MAUOFF",
+      "displayName": "FLASH_MAUOFF",
+      "inherits": "release",
+      "cacheVariables": {
+        "CODE_IN_SRAM": "OFF",
+        "RTCESL_MAU": "OFF"
+      }
+    },
+    {
+      "name": "FLASH_MAUON",
+      "displayName": "FLASH_MAUON",
+      "inherits": "release",
+      "cacheVariables": {
+        "CODE_IN_SRAM": "OFF",
+        "RTCESL_MAU": "ON"
+      }
+    },
+    {
+      "name": "RAM_MAUOFF",
+      "displayName": "RAM_MAUOFF",
+      "inherits": "release",
+      "cacheVariables": {
+        "CODE_IN_SRAM": "ON",
+        "RTCESL_MAU": "OFF"
+      }
+    },
+    {
+      "name": "RAM_MAUON",
+      "displayName": "RAM_MAUON",
+      "inherits": "release",
+      "cacheVariables": {
+        "CODE_IN_SRAM": "ON",
+        "RTCESL_MAU": "ON"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "debug",
+      "displayName": "debug",
+      "configurePreset": "debug"
+    },
+    {
+      "name": "release",
+      "displayName": "release",
+      "configurePreset": "release"
+    },
+    {
+      "name": "FLASH_MAUOFF",
+      "displayName": "FLASH_MAUOFF",
+      "configurePreset": "FLASH_MAUOFF"
+    },
+    {
+      "name": "FLASH_MAUON",
+      "displayName": "FLASH_MAUON",
+      "configurePreset": "FLASH_MAUON"
+    },
+    {
+      "name": "RAM_MAUOFF",
+      "displayName": "RAM_MAUOFF",
+      "configurePreset": "RAM_MAUOFF"
+    },
+    {
+      "name": "RAM_MAUON",
+      "displayName": "RAM_MAUON",
+      "configurePreset": "RAM_MAUON"
+    }
+  ],
+  "include": [
+    "mcux_include.json"
+  ]
+}

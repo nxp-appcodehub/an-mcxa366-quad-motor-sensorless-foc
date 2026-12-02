@@ -1,0 +1,105 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "type": "cmake",
+      "label": "CMake: build",
+      "command": "build",
+      "preset": "debug",
+      "dependsOn": "CMake: configure",
+      "targets": [
+        "all"
+      ],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": [
+        "$gcc"
+      ],
+      "detail": "CMake template build task"
+    },
+    {
+      "type": "cmake",
+      "label": "CMake: configure",
+      "command": "configure",
+      "preset": "debug",
+      "problemMatcher": [
+        "$gcc"
+      ],
+      "detail": "CMake template configure task"
+    },
+    {
+      "type": "process",
+      "label": "CMake: configure FLASH_MAUOFF",
+      "command": "cmake",
+      "args": ["--preset", "FLASH_MAUOFF"],
+      "options": {"cwd": "${workspaceFolder}"},
+      "problemMatcher": ["$gcc"]
+    },
+    {
+      "type": "process",
+      "label": "CMake: build FLASH_MAUOFF",
+      "command": "cmake",
+      "args": ["--build", "--preset", "FLASH_MAUOFF"],
+      "options": {"cwd": "${workspaceFolder}"},
+      "dependsOn": "CMake: configure FLASH_MAUOFF",
+      "group": "build",
+      "problemMatcher": ["$gcc"]
+    },
+    {
+      "type": "process",
+      "label": "CMake: configure FLASH_MAUON",
+      "command": "cmake",
+      "args": ["--preset", "FLASH_MAUON"],
+      "options": {"cwd": "${workspaceFolder}"},
+      "problemMatcher": ["$gcc"]
+    },
+    {
+      "type": "process",
+      "label": "CMake: build FLASH_MAUON",
+      "command": "cmake",
+      "args": ["--build", "--preset", "FLASH_MAUON"],
+      "options": {"cwd": "${workspaceFolder}"},
+      "dependsOn": "CMake: configure FLASH_MAUON",
+      "group": "build",
+      "problemMatcher": ["$gcc"]
+    },
+    {
+      "type": "process",
+      "label": "CMake: configure RAM_MAUOFF",
+      "command": "cmake",
+      "args": ["--preset", "RAM_MAUOFF"],
+      "options": {"cwd": "${workspaceFolder}"},
+      "problemMatcher": ["$gcc"]
+    },
+    {
+      "type": "process",
+      "label": "CMake: build RAM_MAUOFF",
+      "command": "cmake",
+      "args": ["--build", "--preset", "RAM_MAUOFF"],
+      "options": {"cwd": "${workspaceFolder}"},
+      "dependsOn": "CMake: configure RAM_MAUOFF",
+      "group": "build",
+      "problemMatcher": ["$gcc"]
+    },
+    {
+      "type": "process",
+      "label": "CMake: configure RAM_MAUON",
+      "command": "cmake",
+      "args": ["--preset", "RAM_MAUON"],
+      "options": {"cwd": "${workspaceFolder}"},
+      "problemMatcher": ["$gcc"]
+    },
+    {
+      "type": "process",
+      "label": "CMake: build RAM_MAUON",
+      "command": "cmake",
+      "args": ["--build", "--preset", "RAM_MAUON"],
+      "options": {"cwd": "${workspaceFolder}"},
+      "dependsOn": "CMake: configure RAM_MAUON",
+      "group": "build",
+      "problemMatcher": ["$gcc"]
+    }
+  ]
+}

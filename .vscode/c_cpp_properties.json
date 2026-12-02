@@ -1,0 +1,23 @@
+{
+  "configurations": [
+    {
+      "name": "MCUXpresso",
+      "configurationProvider": "ms-vscode.cmake-tools",
+      "compileCommands": "${workspaceFolder}/debug/compile_commands.json",
+      "intelliSenseMode": "gcc-arm",
+      "cStandard": "c99",
+      "cppStandard": "c++17"
+    },
+    {
+      "name": "IntelliSense Configuration",
+      "compileCommands": [
+        "${workspaceFolder}/debug/compile_commands.json"
+      ],
+      "intelliSenseMode": "gcc-arm",
+      "browse": {
+        "limitSymbolsToIncludedHeaders": true
+      }
+    }
+  ],
+  "version": 4
+}
